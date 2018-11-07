@@ -1188,3 +1188,910 @@ CMD ["npm", "start"]                        # docker run時にRESTサーバを�
 ```
 
 <!-- ####　2.WEBアプリなどアプリケーションにREST API機能があるものの、サービスとして公開するAPI名やパラメータを変更したい場合 -->
+
+<a id="node_generator"></a>
+### 6.Node-RED向けノード(独自ノード)定義の作成 (Node generator)
+本ドキュメントでは、Node generatorの利用方法について説明する。
+Node generatorとは、1コマンドで独自ノードを自動生成できるツールである。
+以下の通り、コマンドの引数にソースのファイルを指定すると、自動的にパッケージングされた独自ノードのファイル群を出力する。
+
+```
+node-red-nodegen \<source file\> -> パッケージ形式で独自ノードのファイル群を自動的に出力
+```
+
+本ツールを用いることで、独自ノードを構成する以下のファイルを自動的に生成できるため、ノード開発者は大幅にノード開発の工数を削減できる。
+
+- 独自ノード(ノードのjsファイル、htmlファイル、ノードアイコンファイル、言語ファイル)
+- 独自ノードのパッケージングに必要なファイル(README.md、package.json、LICENSE)
+- テストケース
+
+Node generatorの最新情報については、[Node generatorのGitHubプロジェクト](https://github.com/node-red/node-red-nodegen)で取得できる。
+
+
+#### Swaggerファイルから独自ノードを開発する流れ
+
+Swaggerファイルからノードを生成する際の流れは、以下の通りである。
+
+1. Node generatorのコマンドで独自ノードを生成
+2. ノードの説明文、テストケース等を追加
+
+以下でSwaggerファイルから独自ノードを開発する手順を説明する。
+
+#### 1. Node generatorのコマンドで独自ノードを生成
+以下のコマンドを実行することで、独自ノードを生成できる。
+この例ではHTTPサーバ上のSwagger定義を直接取得しているが、ローカルファイルシステムに保存されたSwaggerの定義ファイルを指定することも可能である。
+
+```bash
+node-red-nodegen http://petstore.swagger.io/v2/swagger.json
+```
+
+指定できるコマンドライン引数は、以下の通りである。
+
+##### モジュール名
+Node generatorは、モジュール名のデフォルトのプレフィックスとして、「node-red-contrib-」を用いる。
+したがって、ノードの名が「swagger-petstore」であるとき、モジュール名は「node-red-contrib-swagger-petstore」となる。
+もしデフォルトのモジュール名を変更したい場合は、--moduleオプションによりモジュール名を指定できる。
+プレフィックスのみ変更したい場合は、--prefixオプションによりプレフィックスのみ指定することも可能である。
+
+```bash
+node-red-nodegen http://petstore.swagger.io/v2/swagger.json --module node-red-node-swagger-petstore
+node-red-nodegen http://petstore.swagger.io/v2/swagger.json --prefix node-red-node
+```
+
+##### ノード名
+デフォルトのノード名を変えたい場合は、--nameオプションを用いることで、ノード名を指定できる。
+
+```bash
+node-red-nodegen http://petstore.swagger.io/v2/swagger.json --name new-node-name
+```
+
+##### バージョン
+Node generatorはswagger内に定義されたバージョンをノードのバージョンとして使用する。
+モジュールのバージョンを更新する際は、--versionオプションを用いて指定する必要がある。
+特に、npmライブラリ上のモジュールを更新する際は、過去に登録したモジュールと同じバージョン番号を用いてnpmに登録できないため、本オプションによってバージョン番号を上げる必要がある。
+
+```bash
+node-red-nodegen http://petstore.swagger.io/v2/swagger.json --version 0.0.2
+```
+    
+##### キーワード
+キーワードは、npmリポジトリ上でモジュールを検索する際に用いる情報である。
+例えば、キーワードとして「petstore」を指定したい場合は、`--keywords`オプションで本単語を指定すれば良い。
+
+```bash
+node-red-nodegen http://petstore.swagger.io/v2/swagger.json --keywords petstore
+```
+
+2つ以上のキーワードを追加したい場合は、コンマで区切りで複数のキーワードを指定する。
+
+```bash
+node-red-nodegen http://petstore.swagger.io/v2/swagger.json --keywords petstore,hitachi
+```
+
+##### カテゴリ
+Node generatorが生成する独自ノードは、デフォルトでフローエディタのパレット上で機能カテゴリに入る様になっている。
+本カテゴリを変更したい場合は--categoryオプションで指定できる。
+例えば「分析」カテゴリに入れたい場合は、以下の様に指定すれば良い。
+
+```bash
+node-red-nodegen http://petstore.swagger.io/v2/swagger.json --category analysis
+```
+
+#### 2. ノードの説明文、テストケース等を追加
+##### 情報タブに表示するノードの情報、README
+Swagger定義から独自ノードを生成する場合は、情報タブやREADME.mdに記載する情報はSwagger定義の内容から自動的に生成される。
+そのため、必要に応じてnode.htmlやREADME.mdを修正すると良い。
+
+##### README
+どの様なノードかを利用者が分かる様するためには、README.mdファイルにノードの説明を記載する必要がある。
+このREADME.mdは、ノードをパブリックのnpmjsに公開した際、npmjsのサイトで参照できるようになる。
+Node generatorはREADME.mdのテンプレートを出力するため、本ファイルを編集すればよい。
+
+node-red-contrib-swagger-petstore/README.md
+```
+node-red-contrib-swagger-petstore
+=====================
+
+Node-RED node for swagger petstore
+
+Install
+-------
+
+Run the following command in your Node-RED user directory - typically `~/.node-red`
+
+        npm install node-red-contrib-swagger-petstore
+```
+
+##### テストケース
+テストケースは、各エンドポイント毎にテストケースのテンプレートが生成される。
+Node generatorは、生成されたディレクトリの中の"test/node_spec.js"にテストケースのテンプレートを出力するため、本ファイルを編集すればよい。
+入力メッセージ、出力メッセージに加えてノードのプロパティ値を設定する。
+例えば下記の場合は、findPetsByStatus_statusの<node property>の部分に、プロパティ値を記載する。
+
+node-red-contrib-swagger-petstore/test/node_spec.js
+```javascript
+    it('should handle findPetsByStatus()', function (done) {
+        var flow = [
+            { id: "n1", type: "swagger-petstore", name: "swagger-petstore", wires: [["n2"]],
+                method: "findPetsByStatus",
+                findPetsByStatus_status: "<node property>", // (1) define node properties
+                service: "n3" },
+            { id: "n2", type: "swagger-petstore-service" },
+            { id: "n3", type: "helper" }
+        ];
+        helper.load(node, flow, function () {
+            var n3 = helper.getNode("n3");
+            var n1 = helper.getNode("n1");
+            n3.on("input", function (msg) {
+                try {
+                    msg.should.have.property('payload', '<output message>'); // (3) define output message
+                    done();
+                } catch (e) {
+                    done(e);
+                }
+            });
+            n1.receive({ payload: "<input message>" }); // (2) define input message
+        });
+    });
+```
+
+テストケースを実行したい場合は、生成されたディレクトリの下で「npm test」を実行すると、テストケースが走る。
+
+```bash
+cd node-red-contrib-lower-case
+npm install
+npm test
+```
+
+##### 多言語対応
+Node generatorは、英語、日本語、中国語に対応するための言語ファイルのテンプレートが自動的に生成される。
+各ファイル内のparameters内の値を翻訳すれば良い。もし全ての言語を翻訳できない場合は、上位のディレクトリ毎削除する(中国語の言語ファイルを作成しない場合はzh-CNディレクトリを削除する)。
+
+node-red-contrib-swagger-petstore/locales/ja
+```json
+{
+    "SwaggerPetstore": {
+        "label": {
+            "service": "サービス",
+            "method": "メソッド",
+            "host": "ホスト",
+            "header": "ヘッダ",
+            "value": "値",
+            "isQuery": "クエリ"
+        },
+        "status": {
+            "requesting": "要求中"
+        },
+        "parameters": {
+            "addPet": "addPet",
+            "body": "body",
+            "updatePet": "updatePet",
+            "findPetsByStatus": "findPetsByStatus",
+            ...
+            "optionalParameters": "任意項目"
+        }
+    }
+}
+```
+
+# 品質向上
+## はじめに
+本章では、ノード開発における品質向上として主にノードのテストについて説明する。  
+対象範囲は、開発した __独自ノードのみ__ とする。すなわち、独自ノードから呼び出される外部モジュールや独自サービスなどは対象外となる。  
+
+## テスト
+ノードの品質を確保することは重要である。何故ならノードはあらゆるフローで利用される可能性があり、ノードの品質がフローの品質へ大きく影響するからである。 
+本項では、ノードの品質を向上させるために、必要なテスト(__単体レベル相当まで__)について説明する。  
+フローの品質については、フロー開発ガイドラインの信頼性・品質向上を参照のこと。
+
+### テスト範囲と観点
+ノードは大きくJavaScriptコードとHTMLコードの二つで構成されており、それらはNode-RED起動時に読込まれて実行される。
+
+JavaScriptコードはNode-RED ランタイム(以下ランタイムと表記)で実行され、HTMLコードはNode-RED Flow Editor(以下エディタと表記)で実行される。すなわち独自ノードでは大きく分けて以下を対象としたテストを行う必要がある。
+
+| # | 対象 | 確認内容 |
+| --- | --- | --- |
+| 1 | ランタイム | JavaScriptコードで定義したコードが、ランタイム上で仕様通り正しく動作しているかを確認する。 |
+| 2 | エディタ | HTMLコードで定義したコードが、エディタ上で仕様通り正しく表示・動作しているかを確認する。 |
+| 3 | ランタイム・エディタの連携 | エディタとランタイム間のデータ連携が仕様通り正しいかを確認する。 |
+  
+ノードのテスト観点としては、一般的なアプリケーション開発におけるテスト観点とノード開発固有のテスト観点があり、それらの観点を基にテストケースを作成する必要がある。
+一般的なアプリケーション開発におけるテスト観点は以下を参照。
+
+ノード開発固有のテスト観点は以下に述べる。上記と合わせてテストケース作成の参考としていただきたい。  
+
+#### 1. ランタイム
+JavaScriptコードで定義したコードが、ランタイム上で仕様通り正しく動作しているかを確認する。  
+
+| # | 大項目 | 中項目 | 確認内容 |
+| --- | --- | --- | --- |
+| 1 | 入出力確認 | 入力          | メッセージやプロパティ等の入力項目にどのような値が渡されても正常に処理が実行されているか |
+| 2 | 入出力確認 | 出力          | 期待する形式・値のデータが出力されているか |
+| 3 | 動作確認   | クローズ処理   | コネクションなどがクローズされているか |
+| 4 | 動作確認   | ステータス処理 | ステータスが正しく表示されているか |
+| 5 | 動作確認   | 例外処理      | 例外の対応ができているか |
+| 6 | 動作確認   | その他        | 連続実行されても正常に処理が実行されているか |
+
+#### 2. エディタ
+HTMLコードで定義したコードが、エディタ上で仕様通り正しく表示・動作しているかを確認する。
+
+| # | 大項目 | 中項目 | 確認内容 |
+| --- | --- | --- | --- |
+| 1 | 画面表示 | パレット上の表示確認 | カテゴリやノードの表示が正しいか確認する |
+| 2 | 画面表示 | ワークスペース上の表示確認 | ノードの表示が正しいか確認する |
+| 3 | 画面表示 | 情報タブ上の表示確認 | ヘルプ情報などの文言が正しいか確認する |
+| 4 | 画面表示 | 設定ダイアログ上の表示確認 | 入力項目のアイコンや文言、入力形式などが正しいか確認する |
+| 5 | 画面表示 | 設定ノードの表示確認 | 設定ノードの入力項目のアイコンや文言、入力形式などが正しいか確認する |
+| 6 | 画面動作 | フローのインポート/エクスポート | 独自ノードを含むフローのインポート/エクスポートが正しく動作するか確認する |
+| 7 | 画面動作 | カスタムスクリプト | `oneditprepare`などで設定したカスタムスクリプトが正しく動作するか確認する |
+
+#### 3. ランタイム・エディタの組み合わせ
+エディタとランタイム間のデータ連携が仕様通り正しいかを確認する。
+
+| # | 大項目 | 中項目 | 確認内容 |
+| --- | --- | --- | --- |
+| 1 | インタフェース | プロパティ | エディタで設定したプロパティが正しくランタイム側に渡されているか確認する |
+| 2 | 画面表示 | ログ | ランタイムで出力したログがエディタ側で正しく表示しているか確認する |
+| 3 | 画面表示 | ステータス | ランタイムでのステータス処理がエディタで正しく表示されているか確認する |
+
+### テストの実行方法
+ノードのテストを行う方法としては以下のテスト方法がある。
+
+1. 静的解析
+2. Node-REDの実操作による手動テスト
+3. テストコードによる自動テスト
+
+### 1. 静的解析
+静的解析ツールを利用し、ソースコード誤りやコード実行によるテストでは確認できないコーディング基準違反を検知することができる。
+また、静的解析ツールとの連携が可能なコードエディタを利用することで、コーディング時から上記の作り込みを防ぐことも可能となる。  
+
+Node-REDの本体の開発では、静的解析ツールとして[JSHint](http://jshint.com/)を利用している。
+ただ、世間一般ではルールの拡張が容易な[ESLint](https://eslint.org/)の利用が多い。  
+独自ノードや独自ノードの開発では、どちらを用いても良い。
+
+Node-REDのコーディング基準は[コーディング規則](#コーディング規則)を参照。
+
+### 2. Node-REDの実操作による手動テスト
+Node-REDに独自ノードをインストールし、Node-RED上で実行させることで動作を確認する。  
+確認点としては主に「2. エディタ」と「3. ランタイム・エディタの組み合わせ」の観点について確認する。
+
+#### Node-REDの実操作による手動テストの注意事項
+* 前提条件  
+  * 開発したノードをNode-REDにインストールするには、npmパッケージ化されている必要がある。
+    パッケージ化については[コーディング](#コーディング)を参照のこと。
+
+* 多言語対応  
+  * ノードが多言語対応している場合、ブラウザの言語設定を変更することで表示を変更する事ができる。
+    ただしv0.18時点のNode-REDでは、一番最初にアクセスしたブラウザの言語設定をキャッシュとして持ち、以降のアクセスはどの言語設定のブラウザでアクセスしてもキャッシュを表示してしまう。
+    そのため、別言語の設定確認した場合は、キャッシュをクリアするために一度Node-REDの再起動を行う必要がある。
+
+### 3. テストコードによる自動テスト
+テストコードを作成し、自動でテストを行う。
+テスト効率化や回帰テストを考慮して、可能な限りテストコードによる自動テストでテストを行えるようにするのが望ましい。
+
+なお、本項では、JavaScriptコードを対象としたテストコードの記述・実行方法について説明を行う。
+
+ノードはNode-RED上で稼働するため、ノードのHTLMやJavaScriptのコード単体では処理が実行できずテストが行えない。
+また手動テストの場合、クリーン処理のために1テスト毎にNode-REDの起動・終了を行う必要がありテスト実行に時間が掛かってしまう。
+そこでNode-REDでは、ノード向けテストフレームワークとして[Node Test Helper](https://github.com/node-red/node-red-node-test-helper)を開発している(以下helperと表記)。このフレームワークを利用することでノードをコード上で容易に実行する事が可能になる。
+
+またNode-REDでは、テスト用ライブラリとして以下を利用しており、ノードのテストコードによるテストにおいても、これらライブラリの使用を推奨する。
+テストコードの作成を行う上で、これらライブラリの仕様を把握しておく必要があるため、それぞれの利用方法を確認しておくこと。
+
+| # | ライブラリ名           | 用途 | URL |
+| --- | --- | --- |
+| 1 | Mocha     | テストフレームワーク | [https://mochajs.org](https://mochajs.org/) |
+| 2 | Should.js | アサーション         | [https://shouldjs.github.io](https://shouldjs.github.io/) |
+| 3 | Sinon.js  | テストダブル         | [http://sinonjs.org](http://sinonjs.org/) |
+| 4 | Nock      | テストダブル         | [https://github.com/nock/nock](https://github.com/nock/nock) |
+| 5 | Istanbul  | カバレージ           | [https://github.com/gotwarlost/istanbul](https://github.com/gotwarlost/istanbul) |
+
+#### テストコード作成手順
+テストコードの作成手順は下記の通り。
+
+1. 環境準備
+2. テストコード作成
+3. テストコード実行
+
+#### 1. 環境準備
+独自ノードを開発しているディレクトリに、テストに必要なモジュールを`npm`を利用してインストールする。
+
+```bash
+npm install node-red-node-test-helper should mocha --save-dev
+```
+
+必要に応じて、`sinon`、`nock`など必要なモジュールをインストールする。  
+
+#### 2. テストコード作成
+テスト用のディレクトリとテストコードを記述するspecファイルを作成する。  
+一般的なフォルダ構成・命名規則としてpackage.jsonと同ディレクトリに`test`ディレクトリを作成し、`<テスト対象のファイル名>_spec.js`というファイルを作成する。  
+[作成例]
+
+```text
+.
+├── test-node.js
+├── test-node.html
+├── package.json
+└── test
+    └── test-node_spec.js  // test-node.jsのspecファイルなのでtest-node_spec.js
+```
+
+テストコードの処理の流れは基本的に下記の通り。
+
+1. ライブラリ読み込み
+2. helper初期化
+3. helper起動
+4. helperでテスト用フロー読込
+5. helperでテスト用フロー実行
+6. 処理結果の評価
+7. helper終了
+
+helperの[説明例](https://github.com/node-red/node-red-node-test-helper#example-unit-test)を参考にしてテストコードの作成を説明する。  
+テストコードは`Mocha`を利用しているが、`Mocha`の記述方法についてはここでは説明しないため、上記URL等で確認していただきたい。
+
+```javascript
+// 1.ライブラリ読み込み
+var should = require("should");
+var helper = require("node-red-node-test-helper");
+var lowerNode = require("../lower-case.js");
+
+// 2.helper初期化
+helper.init(require.resolve('node-red'));
+
+describe('myNode', function () {
+
+  // 3.helper起動
+  beforeEach(function (done) {
+      helper.startServer(done);
+  });
+
+  // 7. helper終了
+  afterEach(function (done) {
+      helper.unload();
+      helper.stopServer(done);
+  });
+
+  // テストケース
+  it('should make payload lower case', function (done) {
+    // テストフロー定義
+    var flow = [{ id: "f1", type:"tab"},
+                { id: "n1", z:"f1", type: "lower-case", wires:[["n2"]] },
+                { id: "n2", z:"f1", type: "helper" }];
+    // 4. helperでテスト用フロー読込
+    helper.load(lowerNode, flow, function () {
+      var lowerCase = helper.getNode("n1");
+      var helperNode = helper.getNode("n2");
+      // 6. 処理結果の評価
+      helperNode.on("input", function (msg) {
+        msg.should.have.property('payload', 'uppercase');
+        done();
+      });
+      // 5. helperでテスト用フロー実行
+      lowerCase.receive({ payload: "UpperCase" });
+    });
+  });
+
+  it('should do something', function (done) {
+    // Write test codes here ...
+  });
+});
+```
+
+##### 1.ライブラリ読込
+必要最低限の読込む必要があるライブラリは以下の3つとなる。
+
+1. should.js
+2. node test helper
+3. テスト対象のノード(例ではlower-case.js)
+
+必要に応じてsinon.js等のライブラリを追加する。
+
+##### 2.helper初期化
+helper自体には、ノードを動作する機能を持っておらず、Node-RED本体のコードを参照するようになっている。
+`helper.init()`へNode-REDのパスを渡して実行することで本体のコードを読込む処理を行う。これは必ず実行すること。
+
+##### 3.helper起動 & 7.helper終了
+helperを起動し複数のテストケースを実行させた場合、一つのテストケースの実行結果がhelper内に残り、他のテストケースの実行結果に影響を及ぼす可能性がある。  
+そのため、1テストケース毎にhelperを起動・停止して初期化を行う。  
+helperの起動・停止をそれぞれ`beforeEach`と`afterEach`内で呼び出すことで対応している。
+
+##### 4.helperでテスト用フロー読込
+テストケースで実行するテスト用フローを定義しhelperに読込ませる。  
+独自ノードが出力端子を持ち、その出力結果を評価したい場合は、 __helperノード__ を利用してフローを作成することを推奨する。
+helperノードは、helperが提供しているmockノードであり、テスト対象ノードの後続ノードにhelperノードを接続したフローを作成することで、テスト対象ノードの出力結果を確認することができる。  
+
+なお、テスト用フローには、tabの定義も行う事を推奨する(例で`{ id: "f1", type:"tab"},`と記載されている箇所)。
+tab定義は省略しても動作する事は可能だが、省略した場合内部的に`global`というtabにデプロイされるため、
+catchノードやflow contextなど同一フロー内を対象とした処理が正常に動作しない。
+より実際に近い動作を行わせるために、tab定義を記述する事を推奨する。
+
+ノードがクレデンシャル情報を利用する場合は、以下のAPIの通りに引数に渡すことで対応可能である。  
+Version 0.1.7時点でのNode Test HelperのloadのAPI
+
+```javascript
+load(testNode, testFlows, testCredentials, cb)
+```
+
+| # | 引数 | 必須 | 説明 |
+| --- | --- | ---| --- |
+| 1 | `testNode` | ○ | テスト対象のノード |
+| 2 | `testFlows` | ○ | helperに実行させるフロー定義 |
+| 3 | `testCredentials` | × | helperに渡すクレデンシャル情報 |
+| 4 | `cb` | ○ | フロー読込後に実行させるコールバック関数 |
+
+##### 5. helperでテスト用フロー実行
+注:テストコード内では処理順序上、上記コード例の通り「6. 処理結果の評価」の後に実行するようにすること。  
+  
+多くのノードは、前ノードからのメッセージ受信や何らかのアクションを契機に処理の実行を行う。  
+そのため、ノードを実行させるための処理をテストケース内で記述する必要がある。
+入力端子を持つノード(前ノードからメッセージを受け取って処理を行うノード)の場合は、以下のように`receive`を利用してmsgを渡すことができる。
+
+``` javascript
+lowerCase.receive({ payload: "UpperCase" });
+```
+
+入力端子を持たないノードの場合は、そのノードに合わせた処理を記述する必要がある。
+ノードによって実行方法が異なるため、ここでは参考としてcoreノードのサンプルを提示する。
+
+* [tailノード](https://github.com/node-red/node-red/blob/master/test/nodes/core/storage/28-tail_spec.js#L69-L70)  
+  tailノードは指定されたファイルを監視し、ファイルに追加があればその追加内容をメッセージとして後続ノードに送る。
+  `fs`モジュールを使って実際にファイルに文字列を追加することで、ノード実行の契機を与えている。
+
+* [websocketノード](https://github.com/node-red/node-red/blob/master/test/nodes/core/io/22-websocket_spec.js)  
+  websocketノードは、websocketサーバを追加し、クライアントから送られたデータを後続ノードに送ることができる。(逆も可)  
+  `ws`モジュールを使ってwebsocketクライアントを作成し、データを送信することでノード実行している。
+
+##### 6. 処理結果の評価
+ノードの処理結果を評価する式を`should.js`を利用して記述する。  
+テスト対象ノードが出力したメッセージの評価を行いたい場合は、上記コードの通り、helperノードの`input`リスナー内で評価する。
+`input`リスナーは前ノードが出力した後に、呼び出されるイベントであり、引数に前ノードが出力したメッセージが渡される。
+
+##### テストコードサンプル
+ノードのテストコードのサンプルを参照したい場合は下記を確認のこと。
+
+* [coreノードのテストケース](https://github.com/node-red/node-red/tree/master/test/nodes/core)
+* [node-red-nodesのテストケース](https://github.com/node-red/node-red-nodes/tree/master/test)
+* [node-red-web-nodesのテストケース](https://github.com/node-red/node-red-web-nodes/tree/master/test)
+
+#### 3. テストコード実行
+テストコードを作成した後に下記コマンドを実行することでテストを実行できる。
+
+```bash
+mocha \"test/**/*_spec.js\"
+```
+
+#### 外部サービスを呼び出すノードのテスト
+独自サービスなどの外部サービスを呼び出すノードを __ローカル環境__ でテストする場合、ローカル環境から外部サービスへのアクセスができないと処理の実行ができない。
+このような場合はスタブを利用したテストコードを作成することで環境に依存せずにテストする事ができる。  
+特に単体テストの場合、他の開発者環境やCI/CD環境など異なる環境でテストコードが実行される可能性が高く、環境に依存しないテストコードを作成することを推奨する。
+なお、結合テストやシステムテストではスタブを用いずに実外部サービスと処理を行うテストを実施のこと。
+  
+##### スタブの作成方法
+本項では例として、HTTP APIを持つ独自サービス(外部サービス)のスタブの作成方法について述べる。
+
+* [nock](https://github.com/nock/nock)を利用して作成する (推奨)  
+
+  `nock`はHTTPリクエストのテストのために作られたモジュールである。標準モジュールの`http`の一部をオーバライドすることで、リクエストのスタブを実現している。下の`express`と比べて、簡易な記述でスタブを作成でき学習が容易である。
+
+  * テストコード作成例
+    * [node-red-web-nodesのテストコード](https://github.com/node-red/node-red-web-nodes/tree/master/test)
+      ほとんどのノードで`nock`を利用してテストコードが作成されている。
+
+* [express](https://github.com/expressjs/express)を利用して作成する
+  
+  `express`はWEBアプリ開発のフレームワークである。`express`を利用してローカルにWEBサーバを作成し、テスト時は作成したWEBサーバに対してリクエストを行う事で、
+  WEBサーバのスタブとして働き、外部との依存を切り離す。`nock`では対応できない特殊なリクエストを含む処理のテストを行う場合は、`express`を利用してスタブWEBサーバの作成を検討すると良い。
+
+  * テストコード作成例
+    * [httprequestノード](https://github.com/node-red/node-red/blob/master/test/nodes/core/io/21-httprequest_spec.js)
+      テストコード内で指定のレスポンスを返す`testServer`を作成し、`testServer`にリクエストを行うことで、
+      ローカル外部のWEBサーバに接続することなくテストを実施している。
+
+#### テストコードによる自動テストの注意事項
+* テストダブルの活用  
+  テストダブルを活用することで、上記で述べた依存の切り離しや、動作検証が容易になる等多くのメリットが得られる。`nock`や`sinon`の利用方法を把握し、必要な場面で活用できるようにすること。
+
+* テスト時におけるsettings.js  
+  Version 0.1.7時点でのNode Test Helperでは、内部的に作成されたほぼ空のsettings.jsが読み込まれ、任意のsettings.jsを利用してテストすることができない。  
+  そのため、settings.jsの設定内容を参照するコードが存在する場合は、テストコードによるテストが実施できない可能性がある。
+
+* OS依存  
+  Node－REDはnode.jsで稼働しており、node.jsがあれば基本的にOSに依存せずに実行できる。  
+  しかし、ファイルアクセスやコマンド実行等のOSリソースを利用する機能を実行する場合は、OSによって動作が異なる可能性がある。Linux,Windows,MacOSと言った代表的なOS環境でそれぞれテストを実行しておくのが望ましい。
+
+### ノード開発固有のテスト項目
+* package.jsonのテスト  
+  Node-REDが独自ノードを読み込む際に、ノードのpackage.jsonを参照して読込む。そのため、package.jsonの記述に誤りがあると正常に読み込むことはできない。 `npm`コマンドを利用して、実際に独自ノードをnpmパッケージとしてインストールし、Node-REDで読み込めるかテストを実施することを推奨する。
+
+# セキュリティ・秘匿化
+ノードを開発する際、ノードのプロパティ値のうち、クレデンシャル情報(認証情報やユーザ名、パスワード等)についてはフローデータに含まれないよう適切に変数を定義する必要がある。
+もし、本定義を正しく行わないと、フローを共有した際にクレデンシャル情報が第三者に共有されてしまい、第三者による意図しない操作(REST APIに不正にアクセスする等)が生じる恐れがある。
+
+また、JavaScriptはソースコードがコンパイルされない言語であることから、開発したノードをリポジトリに置く場合、第三者によりソースコードの内容を読まれることを考慮すべきである。
+ソースコードを読まれたり、再利用されたりすることを防止したい場合は、コード難読化を行った後でノードを公開する必要がある。
+
+本節では、クレデンシャル情報のハンドリング方法、コード難読化の方法についてガイドする。
+
+## クレデンシャル情報の記述方法
+クレデンシャル情報をノードのプロパティで扱う方法は、[公式ドキュメント](https://nodered.org/docs/creating-nodes/credentials)に記載されている。
+クレデンシャル情報のプロパティが、通常のノードのプロパティと異なる点は以下の2つである。
+
+1. ノードのHTMLファイル内でクレデンシャル情報として変数を定義
+2. ノードのJavaScriptファイル内で、クレデンシャル情報を扱うよう定義
+
+それぞれについて以降で詳細に説明する。
+
+### 1. ノードのHTMLファイル内でクレデンシャル情報として変数を定義
+通常のノードのプロパティを扱う際、HTMLファイルに記載する`RED.nodes.registerType()`の第二引数内で、defaultの中に変数を記載する。
+一方、クレデンシャル情報として扱いたい変数がある場合、defaultではなくcredentailsの中に下記の様に記載する必要がある。
+
+```javascript
+ RED.nodes.registerType('my-node',{
+     credentials: {
+         username: {type:"text"},
+         password: {type:"password"}
+     },
+```
+
+### 2. ノードのJavaScriptファイル内で、クレデンシャル情報を扱うよう定義
+通常のノードのプロパティは、ノードのJavaScriptファイル内で特に宣言することなく参照できる。
+一方、クレデンシャル情報の場合は以下のとおり、`RED.nodes.registerType()`の第三引数にHTMLファイル内で宣言したものと同様の宣言が必要である。
+
+```javascript
+ RED.nodes.registerType("my-node",MyNode,{
+     credentials: {
+         username: {type:"text"},
+         password: {type:"password"}
+     }
+ });
+```
+
+また、ノードのJavaScriptファイル内でクレデンシャル情報を参照するには、`this.credentials.<変数名>`と指定する必要がある。
+
+## コード難読化の方法
+コード難読化を行うには、[javascript-obfuscator](https://www.npmjs.com/package/javascript-obfuscator)というツールを用いる。
+また、Node generatorでSwagger定義からノードを生成する場合は、`--obfuscate`オプションを用いることで、難読化したノードを生成することも可能である。
+なお、ここでコード難読化の対象とするのは、ノードのJavaScriptファイルのみである。
+ノードのHTMLファイルは、ユーザインターフェイスのみであるため、難読化の対象外とする。
+
+### 1. javascript-obfuscatorコマンド
+以下のコマンドを実行することで、難読化したノードのJavaScriptファイルが生成される。
+
+```bash
+sudo npm install -g javascript-obfuscator
+javascript-obfuscator <ノードのJavaScriptファイル>
+```
+
+### 2. Node generatorコマンド
+Node generatorコマンドでコード難読化を行うには、下記のとおり`--obfuscate`オプションをつけて実行する。
+本オプションをつけてノードを生成すると、ノードのJavaScriptファイルのコードのみ難読化される。
+
+```bash
+sudo npm install -g node-red-nodegen
+node-red-nodegen http://petstore.swagger.io/v2/swagger.json --obfuscate
+```
+
+# ノードの共有と利用
+<a id="想定環境"></a>
+## 想定環境
+
+ノードの作成は、Node-REDユーザーのローカル環境で行うものとする。
+また、ノードの共有と管理には、GitHubを利用する。
+共有されたノードを利用するためには、Node-REDが提供するNode-REDを利用して、そのNode-REDでノードが利用できるようにするためのフローを作成し、実行する。
+
+<a id="ノードの共有"></a>
+## ノードの共有
+
+ノードを作成したユーザーは、そのユーザーが所属するプロジェクト名のグループで、作成したノードを管理するGitHubプロジェクトを作成し、コード類をアップロードする。
+
+まず、GitHubでプロジェクトを作成する。
+次に、New project画面でプロジェクトの設定を行う。
+Project pathでは、プルダウンから自身が所属するプロジェクトを選択する。
+Project nameでは、作成したノードを示すプロジェクト名を記載する。
+Visibility Levelは、Privateに設定する。
+その後、Create projectをクリックする。
+プロジェクトが作成出来たら、プロジェクトのURLをコピーする。
+その後、ノードを開発したローカル環境で、以下のコマンドを実行する。
+
+```shell
+git clone <コピーしたURL>
+cd <GitHubプロジェクト名>
+```
+
+このディレクトリに、開発したノードのコード類を全て格納する。
+その後、以下のコマンドを実行する。
+
+```shell
+git add .
+git commit -m "First commit"
+git push
+```
+
+GitHubのプロジェクトの画面を更新し、開発したノードのコード類がアップロードされていることを確認する。
+Node-REDの同じプロジェクトに所属するメンバーは、GitHubにログインすると、アップロードされたコード類を閲覧することができる。
+
+<a id="共有されたノードの利用方法"></a>
+## 共有されたノードの利用方法
+
+アップロードされたノードを利用するためには、Node-REDのNode-REDで、そのNode-REDに共有されたノードを利用可能状態にするためのフローを用意して実行する。
+
+用意するNode-REDのフローでは、execノードを用いて、Node-REDのNode-REDが稼動するDockerコンテナ内に、ノードを配備する。
+また、配備した後には、Node-REDの再起動を行う。
+
+### フローの用意
+
+Node-REDが提供するNode-REDの画面を開き、以下のフローをクリップボードから読み込む。
+
+```
+[{"id":"491d50c0.dabf98","type":"exec","z":"215626a.598695a","command":"cd /root/.node-red && npm install git+https://<ID>:<PASSWORD>@<GitHubURL>","addpay":false,"append":"","useSpawn":"false","timer":"","oldrc":false,"name":"ノードを配備","x":340,"y":100,"wires":[["c9f2e61c.0b47a"],["11170135.1120bf"],[]]},{"id":"daa486c2.c5ee6","type":"inject","z":"215626a.598695a","name":"","topic":"","payload":"","payloadType":"date","repeat":"","crontab":"","once":false,"onceDelay":0.1,"x":160,"y":100,"wires":[["491d50c0.dabf98"]]},{"id":"c9f2e61c.0b47a","type":"debug","z":"215626a.598695a","name":"execノードの標準出力","active":true,"tosidebar":true,"console":false,"tostatus":false,"complete":"payload","x":560,"y":80,"wires":[]},{"id":"11170135.1120bf","type":"debug","z":"215626a.598695a","name":"stderrを表示","active":true,"tosidebar":true,"console":false,"tostatus":false,"complete":"payload","x":530,"y":120,"wires":[]}]
+```
+
+execノードの設定にコマンドの欄がある。
+その設定値の`<GitHubURL>`は、GitHubプロジェクトのURLに置き換える。
+また、`<ID>`と`<PASSWORD>`は、ユーザのIDとパスワードに置き換える。
+その後、フローをデプロイし、injectノードをクリックして、実行する。
+エラーが出力されていなければ、コマンドは正常に終了している。
+
+これによって、Node-REDが稼動するコンテナ内の適切な位置に、ノードのコード類が配備される。
+
+# Appendix
+<a id="Tips・べからず集"></a>
+
+## Tips・べからず集
+### ノードの状態をフローエディタから把握できるようにする
+#### メリット
+- フローエディタ上にノードのステータスを表示することで、ノードの利用者が状態を容易に把握できるようにする
+#### 留意点
+- エディタ上のノード状態表示はオーバヘッドを伴うため、性能への影響を考慮する
+#### 解説
+外部サーバへの接続を必要とするノードなどでは、ノードが正常に実行可能な状況あることを確認できることが望ましい。そこで、ステータス表示機能を用いるなど、ノードの状態をエディタ上で確認できるようにすべきである。
+
+### サーバー機能(Webサーバなど)を持たせない
+#### メリット
+- 外部からアクセス可能なサーバ機能はフローのセキュリティホールとなる可能性があるためサーバ機能を持たせないようにする
+
+#### 留意点
+#### 解説
+ノードにWebサーバなどのサーバ機能を持たせると、予期せぬアクセスによるセキュリティホールを生じる可能性がある。セキュリティが重要な用途ではこのような機能を持たせないことが望ましい。
+<!-- discussion: 既存のエンドポイントを持つノードがセキュリティ上問題が起きうるように読まれるかもしれない。エンドポイントを使う際は、きちんとフローエディタの認証を使うようにする解説が必要かもしれない -->
+
+###  他サーバーとセッション確立が必要な場合、確立するまでに届いたメッセージを破棄しない
+#### メリット
+- メッセージが必ず処理さることを保証する
+#### 留意点
+#### 解説
+外部サーバーに対する処理を行う場合、セッションが確立するまでに受け取ったメッセージを破棄してしまうと期待する結果とならない可能性がある。セッションを確立するまでのメッセージを保存しておくなど、処理が必ず行われることを保証することを考える。
+
+### 個人情報(パスワード等)を埋め込まない
+#### メリット
+- 個人情報の漏洩を防止する
+- 環境の移行を容易にする
+
+#### 留意点
+#### 解説
+ノードの設定情報はさまざまな方法で参照される可能性があるため、個人情報等秘匿が必要な情報をノード上に埋め込むことは適切ではない。また、アクセスのための情報が変化した場合に対応が困難となる。そのため、このような情報は秘匿可能な形で与えるようにすべきである。
+
+###  サービスの各機能ごとにノードを作成するのではなく、サービスの関連機能群を1ノードにまとめる
+
+#### メリット
+- パレット上でノード選択を容易にする
+- フローの処理把握を容易にする
+
+#### 留意点
+- ノードをまとめ過ぎると逆にノードの機能が複雑化する可能性があるため、トレードオフを検討する
+
+#### 解説
+一般にサービスの提供するREST APIは細かな処理単位で定義されており、そのままノード化するとパレット上のノードが増加する。また、Node-REDにおけるメッセージ処理の概念に沿わなくなる可能性もある。そこで、ノードの機能面から整理し、関連機能群を1ノードとして纏めることを検討すべきである。ノードの中でサービスのどの機能を利用するかは、ユーザが選択できるようにする。
+
+### ノードの実行順序を仮定しない
+#### メリット
+- 予期しないノードの実行が行われないようにする
+
+#### 留意点
+#### 解説
+Node-REDにおけるノード実行は、入力と出力の関係により規定されるのみであり、左から右、上から下のように順序が規定されるわけではない。また、前ノードのメッセージ出力がすべて終わってから次ノードの実行が開始されることも保証されていない。このため、ノード実行順序を仮定した実装はおこなうべきでない。
+
+### ノード内で長時間の逐次処理を行わない
+#### メリット
+- フロー実行が停止することを抑止する
+#### 留意点
+- 逐次プログラムを非同期処理により分割する場合、不具合を作りこみ易いので注意する
+#### 解説
+Node-REDはNode.js上で動作しているが、Node.jsは逐次実行を基本としている。このためある処理が長時間の逐次処理を行う場合には、その他の処理が停止してしまう可能性がある。そのような場合、複数の逐次処理を非同期処理により分割するなど実装方法を工夫する。
+
+<a id="node generator"></a>
+## Node generatorを用いたfunctionノードから独自ノードの開発
+Node generatorを用いてfunctionノードから独自ノードを簡潔に開発することができる。
+本節ではその開発手順を紹介する。
+
+functionノードからノードを生成する際の流れは、以下の通りとなる。
+
+1. functionノードのノードプロパティからJavaScriptのコードをjsファイルとして出力
+2. Node generatorのコマンドで独自ノードを生成
+3. ノードの説明文、テストケース等を追加
+
+以下でfunctionノードから独自ノードを開発する手順を説明する。
+なお、本操作手順は、ローカル環境上にインストールされたNode-REDを用いて開発を行うことを前提とする。
+(現在のところNode-RED実行環境ではノード開発を行う機能を提供していない)
+
+### 1. functionノードのノードプロパティからJavaScriptのコードをjsファイルとして出力
+functionノードにJavaScriptコードを書き、テストした後に「ライブラリへ保存」の機能を用いてJavaScriptコードをjsファイルとして書き出す。
+Node generatorは、ノード名としてfunctionノードの名前を使用するため、functionノードを書き出す前にノードの名を入力すると良い。
+
+Node-REDは、ディレクトリ`<ホームディレクトリ>/.node-red/lib/functions/`に、jsファイルを保存する。
+したがって、コマンドラインの引数して本jsファイルのパスを指定する必要がある。
+
+### 2. Node generatorのコマンドで独自ノードを生成
+以下のコマンドを用いて、独自ノードを生成する。
+
+```bash
+node-red-nodegen ~/.node-red/lib/function/lower-case.js
+```
+
+指定できるコマンドライン引数は、以下の通りである。
+
+#### モジュール名
+Node generatorは、モジュール名のデフォルトのプレフィックスとして、「node-red-contrib-」を用いる。
+したがって、ノードの名が「lower case」であるとき、モジュール名は「node-red-contrib-lower-case」となる。
+もしデフォルトのモジュール名を変更したい場合は、`--module`オプションによりモジュール名を指定できる。
+プレフィックスのみ変更したい場合は、`--prefix`オプションによりプレフィックスのみ指定することも可能である。
+
+```bash
+node-red-nodegen ~/.node-red/lib/function/lower-case.js --module node-red-node-lower-case
+node-red-nodegen ~/.node-red/lib/function/lower-case.js --prefix node-red-node
+```
+
+#### ノード名
+前述の様にfunctionノードからノードを開発する場合は、functionノードに指定したノード名が、独自ノードのノード名として使われる。
+もしデフォルトのノード名を変えたい場合は、`--name`オプションを用いることで、ノード名を指定できる。
+
+```bash
+node-red-nodegen ~/.node-red/lib/function/lower-case.js --name new-node-name
+```
+
+#### バージョン
+Node generatorが用いるデフォルトのモジュールのバージョンは「0.0.1」である。
+モジュールのバージョンを更新する際は、`--version`オプションを用いて指定する必要がある。
+特に、npmライブラリ上のモジュールを更新する際は、「0.0.1」のままではnpmにモジュールを登録できないため、本オプションによってバージョン番号を上げる必要がある。
+
+```bash
+node-red-nodegen ~/.node-red/lib/function/lower-case.js --version 0.0.2
+```
+
+#### キーワード
+キーワードは、npmリポジトリ上でモジュールを検索する際に用いられる情報である。
+例えば、キーワードとして「lower-case」を指定したい場合は、`--keywords`オプションで本単語を指定すれば良い。
+
+```bash
+node-red-nodegen ~/.node-red/lib/function/lower-case.js --keywords lower-case  
+```
+
+2つ以上のキーワードを追加したい場合は、コンマで区切りで複数のキーワードを指定する。
+
+```bash
+node-red-nodegen ~/.node-red/lib/function/lower-case.js --keywords lower-case,function
+```
+
+#### カテゴリ
+Node generatorが生成する独自ノードは、デフォルトでフローエディタのパレット上で機能カテゴリに入る様になっている。
+本カテゴリを変更したい場合は`--category`オプションで指定できる。
+例えば「分析」カテゴリに入れたい場合は、以下の様に指定すれば良い。
+
+```bash
+node-red-nodegen ~/.node-red/lib/function/lower-case.js --category analysis
+```
+
+### 3. ノードの説明文、テストケース等を追加
+#### 情報タブに表示するノードの情報
+Node generatorは、`node.html`ファイルにノードの情報のテンプレートを出力する。
+例えば、下記の様なテンプレートを修正する必要がある。
+
+node-red-contrib-lower-case/node.html
+```html
+<script type="text/x-red" data-help-name="lower-case">
+    <p>Summary of the node.</p>
+    <h3>Inputs</h3>
+    <dl class="message-properties">
+       <dt>payload<span class="property-type">object</span></dt>
+       <dd>Explanation of payload.</dd>
+       <dt class="optional">topic <span class="property-type">string</span></dt>
+       <dd>Explanation of topic.</dd>
+    </dl>
+    <h3>Outputs</h3>
+    <dl class="message-properties">
+        <dt>payload<span class="property-type">object</span></dt>
+        <dd>Explanation of payload.</dd>
+        <dt class="optional">topic<span class="property-type">string</span></dt>
+        <dd>Explanation of topic.</dd>
+    </dl>
+    <h3>Details</h3>
+    <p>Explanation of the details.</p>
+    <p><b>Note</b>: Note of the node.</p>
+</script>
+```
+
+テンプレートには、ノードのSummaryと3つのセクションが用意されている。
+Inputsには、入力されるメッセージの情報を記載する。
+Outputsには、出力されたメッセージの形式についての説明を記載する。
+もし、追加の情報がある場合、Detailsに記載するとよい。
+
+#### README
+どの様なノードかを利用者が分かる様するためには、`README.md`ファイルにノードの説明を記載する必要がある。
+この`README.md`は、ノードをパブリックのnpmjsに公開した際、npmjsのサイトで参照できるようになる。
+Node generatorは`README.md`のテンプレートを出力するため、本ファイルを編集すればよい。
+
+node-red-contrib-lower-case/README.md
+```
+node-red-contrib-lower-case
+=====================
+
+Node-RED node for lower case
+
+Install
+-------
+
+Run the following command in your Node-RED user directory - typically `~/.node-red`
+
+        npm install node-red-contrib-lower-case
+```
+
+#### テストケース
+テストケースはノードの品質を維持するために重要であるため、追加することが推奨される。
+Node generatorは、生成されたディレクトリの中の`test/node_spec.js`にテストケースのテンプレートを出力するため、本ファイルを編集すればよい。
+
+node-red-contrib-lower-case/test/node_spec.js
+```javascript
+    it('should have payload', function (done) {
+        var flow = [
+            { id: "n1", type: "lower-case", name: "lower-case", wires: [["n2"]] },
+            { id: "n2", type: "helper" }
+        ];
+        helper.load(node, flow, function () {
+            var n2 = helper.getNode("n2");
+            var n1 = helper.getNode("n1");
+            n2.on("input", function (msg) {
+                msg.should.have.property('payload', 'abcd'); // (2) define output message
+                done();
+            });
+            n1.receive({ payload: "AbCd" }); // (1) define input message
+        });
+    });
+```
+
+上記の例のノードは、大文字を小文字に変える役割を持つ。
+そのため、入力されたメッセージが「AbCd」の場合、出力メッセージは「abcd」となることを記述すれば良い。
+テストケースを実行したい場合は、生成されたディレクトリの下で「npm test」を実行すると、テストケースが走る。
+
+```bash
+cd node-red-contrib-lower-case
+npm install
+npm test
+```
+
+## オブジェクトストレージの推奨ディレクトリ構成
+独自サービスやNode-RED内のサービスは、Node-REDが提供するオブジェクトストレージを利用して、入出力データや、それらのサービス上で利用されるスクリプトファイルなどを保存できる。
+オブジェクトストレージは、一般的なNASなどと同じように、データをディレクトリで利用できるが、オブジェクトストレージのディレクトリ自体には特にポリシーがないため、場当たり的に利用していると、ディレクトリ構成が見にくくなる。
+
+そこで、以下のディレクトリ構成を推奨ポリシーとする。
+
+```
+.
+├── default
+│   ├── NodeSample
+│   └── ....
+├── flows
+│   ├── MyFlow1
+│   │   └── shared_data_in_flow_1.dat
+│   └── MyFlow2
+│       └── shared_data_in_flow_2.dat
+└── my_enabler_1
+    ├── transform1.dat
+    └── transform2.dat
+```
+
+Node-REDのユーザーは、`default`バケット内のディレクトリをCRUD操作できるが、サンプルフローの実行に支障が発生するため、行わない方が良い。
+
+ユーザーが独自にオブジェクトストレージを利用する際は、`default`バケットとは別のバケットを新たに作成し、その中でフローごとにディレクトリを作成してデータ管理をするのが良い。
+ただし、`default`バケット内に格納されたスクリプトのみ参照できるノードがあるため、そのようなノードを利用する場合は、`default`バケット内に、自身のフロー用のディレクトリを用意し、管理する。
+
+独自サービスを開発し、その独自サービスがあらゆるフローで統一的に利用するデータがあれば、新たにバケットを作成し、その中で独自サービスごとにディレクトリを作成してデータ管理をするのが良い。
