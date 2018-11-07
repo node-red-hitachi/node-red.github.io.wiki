@@ -1479,7 +1479,7 @@ Node-REDに独自ノードをインストールし、Node-RED上で実行させ�
 テストコードの作成を行う上で、これらライブラリの仕様を把握しておく必要があるため、それぞれの利用方法を確認しておくこと。
 
 | # | ライブラリ名           | 用途 | URL |
-| --- | --- | --- |
+| --- | --- | --- | --- |
 | 1 | Mocha     | テストフレームワーク | [https://mochajs.org](https://mochajs.org/) |
 | 2 | Should.js | アサーション         | [https://shouldjs.github.io](https://shouldjs.github.io/) |
 | 3 | Sinon.js  | テストダブル         | [http://sinonjs.org](http://sinonjs.org/) |
